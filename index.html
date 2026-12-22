@@ -225,12 +225,17 @@
     }
 
     .karaoke-line.active .line-text {
+      color: rgba(255, 248, 236, 0.62);
+    }
+
+    .karaoke-line.active .k-word {
+      display: inline-block;
       background: linear-gradient(
         90deg,
         var(--gold-bright) 0%,
-        var(--gold) var(--p, 0%),
-        rgba(255, 248, 236, 0.72) var(--p, 0%),
-        rgba(255, 248, 236, 0.72) 100%
+        var(--gold) var(--wp, 0%),
+        rgba(255, 248, 236, 0.62) var(--wp, 0%),
+        rgba(255, 248, 236, 0.62) 100%
       );
       -webkit-background-clip: text;
       background-clip: text;
@@ -422,7 +427,30 @@
 
       const span = document.createElement('span');
       span.className = 'line-text';
-      span.textContent = item.text;
+      const wordSpans = [];
+      if (!item.intro) {
+        const tokens = item.text.split(/(\s+)/);
+        const totalChars = item.text.length || 1;
+        let pos = 0;
+        tokens.forEach((tok) => {
+          if (!tok) return;
+          if (/^\s+$/.test(tok)) {
+            span.appendChild(document.createTextNode(tok));
+          } else {
+            const ws = document.createElement('span');
+            ws.className = 'k-word';
+            ws.textContent = tok;
+            ws.dataset.f0 = (pos / totalChars).toFixed(4);
+            ws.dataset.f1 = ((pos + tok.length) / totalChars).toFixed(4);
+            span.appendChild(ws);
+            wordSpans.push(ws);
+          }
+          pos += tok.length;
+        });
+      } else {
+        span.textContent = item.text;
+      }
+      p._wordSpans = wordSpans;
       p.appendChild(span);
 
       p.addEventListener('click', () => {
@@ -473,8 +501,12 @@
       });
     }
 
+    // Avance visuelle (+0.60 s) pour compenser la latence de lecture et le défilement doux
+    const SYNC_LEAD = 0.60;
+
     function syncKaraoke(forceScroll) {
-      const t = audio.currentTime || 0;
+      const rawT = audio.currentTime || 0;
+      const t = rawT > 0.05 ? rawT + SYNC_LEAD : rawT;
       const idx = findActiveIndex(t);
 
       if (idx !== activeIndex) {
@@ -516,8 +548,18 @@
         } else {
           f = (t - cur.start) / Math.max(0.1, cur.end - cur.start);
         }
-        const pct = Math.max(0, Math.min(100, f * 100));
-        lineEls[idx].style.setProperty('--p', pct.toFixed(1) + '%');
+        // Légère accélération (+6 %) pour que la fin des longues phrases ne traîne jamais
+        const fBoost = Math.max(0, Math.min(1, f * 1.06));
+        const wsList = lineEls[idx]._wordSpans || [];
+        for (let w = 0; w < wsList.length; w++) {
+          const ws = wsList[w];
+          const f0 = parseFloat(ws.dataset.f0);
+          const f1 = parseFloat(ws.dataset.f1);
+          let wp = 0;
+          if (fBoost >= f1) wp = 100;
+          else if (fBoost > f0) wp = ((fBoost - f0) / Math.max(0.001, f1 - f0)) * 100;
+          ws.style.setProperty('--wp', wp.toFixed(1) + '%');
+        }
       }
     }
 
