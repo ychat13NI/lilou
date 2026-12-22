@@ -15,6 +15,7 @@
       --bg-top: #4a1016;
       --bg-bottom: #1e0709;
       --gold: #f5d28b;
+      --gold-bright: #ffe29a;
       --cream: #fff8ec;
       --accent: #b71c1c;
       --accent-hover: #d32f2f;
@@ -40,7 +41,7 @@
       align-items: center;
       justify-content: center;
       min-height: 100dvh;
-      padding: 16px 14px 28px;
+      padding: 14px 14px 24px;
     }
 
     .container {
@@ -49,7 +50,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
 
     .card-wrap {
@@ -122,11 +123,127 @@
     }
 
     .hint {
-      font-size: 14px;
+      font-size: 13px;
       color: var(--gold);
       text-align: center;
-      opacity: 0.92;
+      opacity: 0.88;
+      margin: -2px 0 0;
+    }
+
+    /* Karaoke Box */
+    .karaoke-card {
+      position: relative;
+      width: 100%;
+      height: 126px;
+      border-radius: 16px;
+      background: rgba(24, 5, 7, 0.62);
+      border: 1px solid rgba(245, 210, 139, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 236, 0.08), 0 10px 28px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+    }
+
+    .karaoke-card::before,
+    .karaoke-card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 24px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .karaoke-card::before {
+      top: 0;
+      background: linear-gradient(to bottom, rgba(24, 5, 7, 0.92), rgba(24, 5, 7, 0));
+    }
+
+    .karaoke-card::after {
+      bottom: 0;
+      background: linear-gradient(to top, rgba(24, 5, 7, 0.92), rgba(24, 5, 7, 0));
+    }
+
+    .karaoke-scroll {
+      height: 100%;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      padding: 42px 16px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .karaoke-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .karaoke-list {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .karaoke-line {
       margin: 0;
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.38;
+      font-weight: 500;
+      color: rgba(255, 248, 236, 0.42);
+      cursor: pointer;
+      transition: transform 0.28s ease, color 0.28s ease, opacity 0.28s ease;
+      max-width: 100%;
+    }
+
+    .karaoke-line:hover {
+      color: rgba(255, 248, 236, 0.78);
+    }
+
+    .karaoke-line.past {
+      color: rgba(255, 248, 236, 0.34);
+    }
+
+    .karaoke-line.upcoming {
+      color: rgba(255, 248, 236, 0.62);
+    }
+
+    .karaoke-line.intro-line {
+      font-style: italic;
+      letter-spacing: 0.4px;
+      color: rgba(245, 210, 139, 0.55);
+    }
+
+    .karaoke-line.active {
+      font-size: 16.5px;
+      font-weight: 700;
+      transform: scale(1.03);
+      color: var(--gold-bright);
+      text-shadow: 0 0 14px rgba(245, 210, 139, 0.38);
+    }
+
+    .karaoke-line.active .line-text {
+      background: linear-gradient(
+        90deg,
+        var(--gold-bright) 0%,
+        var(--gold) var(--p, 0%),
+        rgba(255, 248, 236, 0.72) var(--p, 0%),
+        rgba(255, 248, 236, 0.72) 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .karaoke-line.intro-line.active .line-text {
+      background: none;
+      -webkit-background-clip: initial;
+      background-clip: initial;
+      color: var(--gold-bright);
+      -webkit-text-fill-color: var(--gold-bright);
     }
 
     .player {
@@ -194,7 +311,13 @@
       </div>
     </div>
 
-    <p class="hint" id="hint">Touche la pochette pour afficher les paroles</p>
+    <p class="hint" id="hint">Touche la pochette pour afficher l’affiche des paroles</p>
+
+    <section class="karaoke-card" aria-label="Paroles synchronisées karaoké">
+      <div class="karaoke-scroll" id="karaokeScroll">
+        <div class="karaoke-list" id="karaokeList"></div>
+      </div>
+    </section>
 
     <div class="player">
       <button class="btn-play" id="btnPlay" type="button" aria-label="Lecture / Pause">▶</button>
@@ -202,7 +325,7 @@
         <input class="progress" id="progress" type="range" min="0" max="100" value="0" step="0.1" aria-label="Avancement de la chanson">
         <div class="times">
           <span id="timeCurrent">0:00</span>
-          <span id="timeTotal">0:00</span>
+          <span id="timeTotal">4:03</span>
         </div>
       </div>
     </div>
@@ -211,6 +334,66 @@
   <audio id="audio" src="chanson.mp3" preload="auto" playsinline></audio>
 
   <script>
+    const LYRICS = [
+      // Intro musicale
+      { start: 0.00,   end: 13.90,  text: "♪ Musique… ♪", intro: true },
+      // Couplet 1
+      { start: 13.90,  end: 17.40,  text: "Petite Lilou, petit lutin," },
+      { start: 17.65,  end: 20.65,  text: "Toujours un sourire en chemin," },
+      { start: 21.25,  end: 24.40,  text: "Ton petit œil qui rêve un peu" },
+      { start: 24.40,  end: 27.20,  text: "Te donne un air malicieux." },
+      // Refrain 1
+      { start: 30.85,  end: 36.40,  text: "« Pa, Py, Papy ! » t'as dit un beau jour," },
+      { start: 37.45,  end: 42.70,  text: "Si fière de toi, et lui fondait d'amour." },
+      { start: 44.35,  end: 50.00,  text: "Au pied du sapin, pas besoin de papier doré," },
+      { start: 50.00,  end: 56.90,  text: "Le plus beau cadeau de Noël, c'est toi, Lilou, tu sais." },
+      // Couplet 2
+      { start: 58.60,  end: 61.68,  text: "À chaque visite, tu cours chercher" },
+      { start: 61.68,  end: 64.92,  text: "Tous tes jouets pour les montrer," },
+      { start: 64.92,  end: 68.74,  text: "Tu racontes tout ce que tu sais faire," },
+      { start: 68.74,  end: 71.74,  text: "Les yeux qui brillent, le menton fier." },
+      { start: 71.74,  end: 75.08,  text: "Derrière le rideau, tu crois qu'on ne voit rien," },
+      { start: 75.08,  end: 78.52,  text: "Papy et Jaja te trouvent enfin," },
+      { start: 78.52,  end: 81.64,  text: "Et ton rire éclate dans la maison," },
+      { start: 81.64,  end: 85.14,  text: "Le plus beau trésor de la saison." },
+      // Refrain 2
+      { start: 87.30,  end: 92.58,  text: "« Pa, Py, Papy ! » t'as dit un beau jour," },
+      { start: 92.58,  end: 99.40,  text: "Si fière de toi, et lui fondait d'amour." },
+      { start: 99.40,  end: 105.46, text: "Au pied du sapin, pas besoin de papier doré," },
+      { start: 105.46, end: 112.42, text: "Le plus beau cadeau de Noël, c'est toi, Lilou, tu sais." },
+      // Couplet 3
+      { start: 113.65, end: 117.36, text: "Au bout du fil, ta voix s'élance," },
+      { start: 117.36, end: 120.84, text: "« Papy ! Papy ! » quelle impatience," },
+      { start: 121.30, end: 124.70, text: "Tu veux lui parler sans attendre," },
+      { start: 124.70, end: 127.42, text: "Rien n'est plus doux à entendre." },
+      { start: 128.05, end: 131.12, text: "Au parc, tu cours comme le vent," },
+      { start: 131.12, end: 134.12, text: "Tes courses folles, tes cris d'enfant," },
+      { start: 134.12, end: 137.62, text: "Quand Jaja t'attrape, tu ris aux éclats," },
+      { start: 137.62, end: 140.68, text: "Ton vieux Papy n'a pas plus beau que ça." },
+      // Refrain 3
+      { start: 143.40, end: 147.80, text: "« Pa, Py, Papy ! » t'as dit un beau jour," },
+      { start: 148.60, end: 154.70, text: "Si fière de toi, et lui fondait d'amour." },
+      { start: 155.25, end: 161.00, text: "Au pied du sapin, pas besoin de papier doré," },
+      { start: 161.00, end: 167.88, text: "Le plus beau cadeau de Noël, c'est toi, Lilou, tu sais." },
+      // Pont
+      { start: 169.60, end: 174.22, text: "Et soudain tu lâches tout, sans prévenir," },
+      { start: 174.22, end: 176.90, text: "Pour venir dans ses bras te blottir." },
+      { start: 176.90, end: 179.98, text: "Ce câlin-là n'a vraiment pas de prix," },
+      { start: 179.98, end: 183.64, text: "Tu as allumé son cœur, petite Lilou jolie." },
+      { start: 183.64, end: 189.40, text: "Il rêve de te voir grandir doucement," },
+      { start: 189.40, end: 195.40, text: "Et sourire à la vie, tout le temps." },
+      // Refrain 4
+      { start: 199.40, end: 203.74, text: "« Pa, Py, Papy ! » t'as dit un beau jour," },
+      { start: 204.50, end: 210.62, text: "Si fière de toi, et lui fondait d'amour." },
+      { start: 211.45, end: 216.76, text: "Au pied du sapin, pas besoin de papier doré," },
+      { start: 216.76, end: 225.20, text: "Le plus beau cadeau de Noël, c'est toi, Lilou, tu sais." },
+      // Outro
+      { start: 225.75, end: 228.26, text: "Pa, Py, Papy, tout bas," },
+      { start: 228.34, end: 231.62, text: "Joyeux Noël, Lilou," },
+      { start: 231.62, end: 235.74, text: "De la part de ton Papy," },
+      { start: 235.74, end: 240.76, text: "Qui t'aime plus que tout." }
+    ];
+
     const audio = document.getElementById('audio');
     const card = document.getElementById('card');
     const imgCover = document.getElementById('imgCover');
@@ -222,9 +405,45 @@
     const progress = document.getElementById('progress');
     const timeCurrent = document.getElementById('timeCurrent');
     const timeTotal = document.getElementById('timeTotal');
+    const karaokeScroll = document.getElementById('karaokeScroll');
+    const karaokeList = document.getElementById('karaokeList');
 
     let showingLyrics = false;
     let hasStarted = false;
+    let activeIndex = -1;
+    let rafId = null;
+    let userScrollUntil = 0;
+
+    // Build karaoke lines
+    const lineEls = LYRICS.map((item, idx) => {
+      const p = document.createElement('p');
+      p.className = 'karaoke-line' + (item.intro ? ' intro-line' : '');
+      p.dataset.index = String(idx);
+
+      const span = document.createElement('span');
+      span.className = 'line-text';
+      span.textContent = item.text;
+      p.appendChild(span);
+
+      p.addEventListener('click', () => {
+        userScrollUntil = 0;
+        audio.currentTime = item.start;
+        if (audio.paused) {
+          tryStartAudio();
+        }
+        syncKaraoke(true);
+      });
+
+      karaokeList.appendChild(p);
+      return p;
+    });
+
+    function pauseAutoScrollBriefly() {
+      userScrollUntil = performance.now() + 2500;
+    }
+
+    karaokeScroll.addEventListener('touchstart', pauseAutoScrollBriefly, { passive: true });
+    karaokeScroll.addEventListener('wheel', pauseAutoScrollBriefly, { passive: true });
 
     function fmt(sec) {
       if (!isFinite(sec) || sec < 0) return '0:00';
@@ -233,13 +452,88 @@
       return m + ':' + (s < 10 ? '0' + s : s);
     }
 
+    function findActiveIndex(t) {
+      let idx = 0;
+      for (let i = 0; i < LYRICS.length; i++) {
+        if (t >= LYRICS[i].start) {
+          idx = i;
+        } else {
+          break;
+        }
+      }
+      return idx;
+    }
+
+    function centerLine(el, instant) {
+      if (!el) return;
+      const targetTop = el.offsetTop - (karaokeScroll.clientHeight - el.clientHeight) / 2;
+      karaokeScroll.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: instant ? 'auto' : 'smooth'
+      });
+    }
+
+    function syncKaraoke(forceScroll) {
+      const t = audio.currentTime || 0;
+      const idx = findActiveIndex(t);
+
+      if (idx !== activeIndex) {
+        activeIndex = idx;
+        for (let i = 0; i < lineEls.length; i++) {
+          const el = lineEls[i];
+          el.classList.remove('active', 'past', 'upcoming');
+          if (i < idx) {
+            el.classList.add('past');
+          } else if (i === idx) {
+            el.classList.add('active');
+          } else if (i === idx + 1) {
+            el.classList.add('upcoming');
+          }
+        }
+        if (forceScroll || performance.now() >= userScrollUntil) {
+          centerLine(lineEls[idx], false);
+        }
+      } else if (forceScroll) {
+        centerLine(lineEls[idx], false);
+      }
+
+      const cur = LYRICS[idx];
+      if (cur && !cur.intro) {
+        const dur = Math.max(0.1, cur.end - cur.start);
+        const pct = Math.max(0, Math.min(100, ((t - cur.start) / dur) * 100));
+        lineEls[idx].style.setProperty('--p', pct.toFixed(1) + '%');
+      }
+    }
+
+    function startRafLoop() {
+      if (rafId !== null) return;
+      const tick = () => {
+        syncKaraoke(false);
+        if (!audio.paused && !audio.ended) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+        }
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopRafLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
     function updatePlayState() {
       if (audio.paused) {
         btnPlay.textContent = '▶';
+        stopRafLoop();
       } else {
         btnPlay.textContent = '⏸';
         hasStarted = true;
         overlay.classList.add('hidden');
+        startRafLoop();
       }
     }
 
@@ -261,7 +555,7 @@
       imgLyrics.classList.toggle('hidden', !showingLyrics);
       hint.textContent = showingLyrics
         ? 'Touche les paroles pour revenir à la pochette'
-        : 'Touche la pochette pour afficher les paroles';
+        : 'Touche la pochette pour afficher l’affiche des paroles';
       if (!hasStarted && audio.paused) {
         tryStartAudio();
       }
@@ -294,7 +588,10 @@
 
     audio.addEventListener('play', updatePlayState);
     audio.addEventListener('pause', updatePlayState);
-    audio.addEventListener('ended', updatePlayState);
+    audio.addEventListener('ended', () => {
+      updatePlayState();
+      syncKaraoke(false);
+    });
 
     audio.addEventListener('loadedmetadata', () => {
       timeTotal.textContent = fmt(audio.duration);
@@ -306,15 +603,20 @@
         timeCurrent.textContent = fmt(audio.currentTime);
         timeTotal.textContent = fmt(audio.duration);
       }
+      syncKaraoke(false);
     });
 
     progress.addEventListener('input', () => {
       if (audio.duration) {
+        userScrollUntil = 0;
         audio.currentTime = (progress.value / 100) * audio.duration;
+        syncKaraoke(true);
       }
     });
 
     window.addEventListener('load', () => {
+      syncKaraoke(false);
+      centerLine(lineEls[0], true);
       tryStartAudio();
     });
   </script>
