@@ -502,7 +502,7 @@
     }
 
     // Avance visuelle (+0.60 s) pour compenser la latence de lecture et le défilement doux
-    const SYNC_LEAD = 0.60;
+    const SYNC_LEAD = 0.28;
 
     function syncKaraoke(forceScroll) {
       const rawT = audio.currentTime || 0;
@@ -549,7 +549,7 @@
           f = (t - cur.start) / Math.max(0.1, cur.end - cur.start);
         }
         // Légère accélération (+6 %) pour que la fin des longues phrases ne traîne jamais
-        const fBoost = Math.max(0, Math.min(1, f * 1.06));
+        const fBoost = Math.max(0, Math.min(1, f));
         const wsList = lineEls[idx]._wordSpans || [];
         for (let w = 0; w < wsList.length; w++) {
           const ws = wsList[w];
