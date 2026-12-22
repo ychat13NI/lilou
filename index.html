@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pa, Py, Papy — Pour Lilou</title>
+  <meta name="description" content="Chanson de Papy pour Lilou">
+  <meta property="og:title" content="Pa, Py, Papy — Pour Lilou">
+  <meta property="og:description" content="Chanson de Papy pour Lilou">
+  <meta property="og:image" content="https://lilou.seghetti.fr/pochette.jpg">
+  <meta name="theme-color" content="#3b0d11">
+  <link rel="icon" href="pochette.jpg" type="image/jpeg">
+  <style>
+    :root {
+      --bg-top: #4a1016;
+      --bg-bottom: #1e0709;
+      --gold: #f5d28b;
+      --cream: #fff8ec;
+      --accent: #b71c1c;
+      --accent-hover: #d32f2f;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      background: radial-gradient(circle at 50% 15%, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--cream);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 16px 14px 28px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .card-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(245, 210, 139, 0.35);
+      cursor: pointer;
+      background: #2b090c;
+      user-select: none;
+      transition: transform 0.15s ease;
+    }
+
+    .card-wrap:active {
+      transform: scale(0.99);
+    }
+
+    .card-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: opacity 0.25s ease;
+    }
+
+    .card-img.hidden {
+      display: none;
+    }
+
+    .autoplay-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(to top, rgba(30, 7, 9, 0.72) 0%, rgba(30, 7, 9, 0) 45%);
+      transition: opacity 0.3s ease;
+    }
+
+    .autoplay-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .play-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 24px;
+      border: 2px solid var(--gold);
+      border-radius: 999px;
+      background: rgba(183, 28, 28, 0.94);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      animation: pulse 2s infinite;
+    }
+
+    .play-pill:hover {
+      background: var(--accent-hover);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .hint {
+      font-size: 14px;
+      color: var(--gold);
+      text-align: center;
+      opacity: 0.92;
+      margin: 0;
+    }
+
+    .player {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: rgba(255, 248, 236, 0.09);
+      border: 1px solid rgba(245, 210, 139, 0.25);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-play {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold);
+      background: var(--accent);
+      color: #fff;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .btn-play:hover {
+      background: var(--accent-hover);
+    }
+
+    .progress-wrap {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .progress {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .times {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: rgba(255, 248, 236, 0.78);
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="card-wrap" id="card" role="button" tabindex="0" aria-label="Basculer entre la pochette et les paroles">
+      <img id="imgCover" class="card-img" src="pochette.jpg" alt="Pa, Py, Papy — Pour Lilou">
+      <img id="imgLyrics" class="card-img hidden" src="paroles.jpg" alt="Paroles de la chanson Pa, Py, Papy pour Lilou">
+      <div class="autoplay-overlay hidden" id="overlay">
+        <button class="play-pill" id="overlayPlay" type="button">▶ Lancer la chanson</button>
+      </div>
+    </div>
+
+    <p class="hint" id="hint">Touche la pochette pour afficher les paroles</p>
+
+    <div class="player">
+      <button class="btn-play" id="btnPlay" type="button" aria-label="Lecture / Pause">▶</button>
+      <div class="progress-wrap">
+        <input class="progress" id="progress" type="range" min="0" max="100" value="0" step="0.1" aria-label="Avancement de la chanson">
+        <div class="times">
+          <span id="timeCurrent">0:00</span>
+          <span id="timeTotal">0:00</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <audio id="audio" src="chanson.mp3" preload="auto" playsinline></audio>
+
+  <script>
+    const audio = document.getElementById('audio');
+    const card = document.getElementById('card');
+    const imgCover = document.getElementById('imgCover');
+    const imgLyrics = document.getElementById('imgLyrics');
+    const overlay = document.getElementById('overlay');
+    const overlayPlay = document.getElementById('overlayPlay');
+    const hint = document.getElementById('hint');
+    const btnPlay = document.getElementById('btnPlay');
+    const progress = document.getElementById('progress');
+    const timeCurrent = document.getElementById('timeCurrent');
+    const timeTotal = document.getElementById('timeTotal');
+
+    let showingLyrics = false;
+    let hasStarted = false;
+
+    function fmt(sec) {
+      if (!isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return m + ':' + (s < 10 ? '0' + s : s);
+    }
+
+    function updatePlayState() {
+      if (audio.paused) {
+        btnPlay.textContent = '▶';
+      } else {
+        btnPlay.textContent = '⏸';
+        hasStarted = true;
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function tryStartAudio() {
+      const p = audio.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          updatePlayState();
+        }).catch(() => {
+          if (!hasStarted) overlay.classList.remove('hidden');
+          updatePlayState();
+        });
+      }
+    }
+
+    function toggleView() {
+      showingLyrics = !showingLyrics;
+      imgCover.classList.toggle('hidden', showingLyrics);
+      imgLyrics.classList.toggle('hidden', !showingLyrics);
+      hint.textContent = showingLyrics
+        ? 'Touche les paroles pour revenir à la pochette'
+        : 'Touche la pochette pour afficher les paroles';
+      if (!hasStarted && audio.paused) {
+        tryStartAudio();
+      }
+    }
+
+    overlayPlay.addEventListener('click', (e) => {
+      e.stopPropagation();
+      tryStartAudio();
+    });
+
+    card.addEventListener('click', () => {
+      toggleView();
+    });
+
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleView();
+      }
+    });
+
+    btnPlay.addEventListener('click', () => {
+      if (audio.paused) {
+        tryStartAudio();
+      } else {
+        audio.pause();
+        updatePlayState();
+      }
+    });
+
+    audio.addEventListener('play', updatePlayState);
+    audio.addEventListener('pause', updatePlayState);
+    audio.addEventListener('ended', updatePlayState);
+
+    audio.addEventListener('loadedmetadata', () => {
+      timeTotal.textContent = fmt(audio.duration);
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration) {
+        progress.value = (audio.currentTime / audio.duration) * 100;
+        timeCurrent.textContent = fmt(audio.currentTime);
+        timeTotal.textContent = fmt(audio.duration);
+      }
+    });
+
+    progress.addEventListener('input', () => {
+      if (audio.duration) {
+        audio.currentTime = (progress.value / 100) * audio.duration;
+      }
+    });
+
+    window.addEventListener('load', () => {
+      tryStartAudio();
+    });
+  </script>
+</body>
+</html>
